@@ -7,16 +7,18 @@ services:
     volumes:
       # project files
       - ..:/workspaces/stillpointlabs-site:cached
+      - ..:${HOME}/dev/stillpointlabs-site:cached
+      - ${XDG_STATE_HOME:-${HOME}/.local/state}/borg/worktrees/stillpointlabs-site:${XDG_STATE_HOME:-${HOME}/.local/state}/borg/worktrees/stillpointlabs-site
+      - ${HOME}/.config/dotfiles/git/hooks:/home/dev/.config/dotfiles/git/hooks:ro
       # shell
-      - ~/.config/dotfiles/zsh:/home/dev/.config/dotfiles/zsh:cached
-      - ~/.config/zsh:/home/dev/.config/zsh:cached
+      - ~/.config/dotfiles/zsh:/home/dev/.config/dotfiles/zsh:ro
+      - ~/.config/zsh:/home/dev/.config/zsh:ro
       # editor
-      - ~/.config/nvim:/home/dev/.config/nvim:cached
+      - ~/.config/nvim:/home/dev/.config/nvim:ro
       # git + ssh
       - ~/.ssh/config:/home/dev/.ssh/config:ro
       - ~/.ssh/known_hosts:/home/dev/.ssh/known_hosts:ro
-      - ~/.gitconfig:/home/dev/.gitconfig:cached
-      - /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock
+      - ~/.gitconfig:/home/dev/.gitconfig:ro
       - ~/.config/gh:/home/dev/.config/gh:ro
       # npm global packages (claude-code) — persists across rebuilds
       - stillpointlabs_site_npm:/home/dev/.npm-global
@@ -24,7 +26,6 @@ services:
     user: dev
     command: sleep infinity
     environment:
-      SSH_AUTH_SOCK: /run/host-services/ssh-auth.sock
       ANTHROPIC_SDK_KEY: ${ANTHROPIC_SDK_KEY:-}
       GH_TOKEN: ${GH_TOKEN:-}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
@@ -42,10 +43,10 @@ services:
     ports:
       - "4323:4321"
     volumes:
-      - ~/.config/dotfiles/claude:/home/dev/.config/dotfiles/claude:cached
+      - ~/.config/dotfiles/claude:/home/dev/.config/dotfiles/claude:ro
       - ~/.config/borg:/home/dev/.config/borg:cached
-      # host home read-only — postStartCommand copies .claude.json fresh each start
-      - ~/:/host-home:ro
+      # staged ~/.claude.json only (drone up fills it) — postStartCommand copies it fresh each start
+      - ${BORG_STAGE_DIR:-${HOME}/.local/state/borg/stage/_unset}:/run/borg-stage:ro
     profiles:
       - borg
 
