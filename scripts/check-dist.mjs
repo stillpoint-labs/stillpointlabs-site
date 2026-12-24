@@ -45,7 +45,7 @@ const htmlRoutes = new Set();
 for (const file of walk(pagesDir)) {
   const rel = relative(pagesDir, file).split('\\').join('/');
   const ext = extname(rel);
-  if (ext !== '.astro') continue;
+  if (ext !== ".astro" || rel.split("/").some((s) => s.startsWith("_"))) continue;
   if (rel.includes('[')) {
     problems.add(`dynamic route ${rel}: check-dist cannot derive its pages; extend the checker`);
     continue;
@@ -55,8 +55,16 @@ for (const file of walk(pagesDir)) {
   htmlRoutes.add(route);
 }
 
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 function findFile(pathname) {
-  const p = decodeURIComponent(pathname).replace(/^\//, '');
+  const p = safeDecode(pathname).replace(/^\//, '');
   const candidates = [join(distDir, p, 'index.html'), join(distDir, p)];
   if (!pathname.endsWith('/')) candidates.push(join(distDir, p + '.html'));
   return candidates.find((c) => existsSync(c) && statSync(c).isFile());
@@ -116,7 +124,7 @@ for (const page of pages) {
     const ref = raw.replace(/&amp;/g, '&').trim();
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) {
       // Absolute URL: only same-site ones are checked.
-      if (!new RegExp(`^https?://${host.replace(/\./g, '\\.')}(?=[/?#]|$)`, 'i').test(ref)) continue;
+      if (!new RegExp(`^(?:https?:)?//${host.replace(/\./g, '\\.')}(?=[/?#]|$)`, 'i').test(ref)) continue;
     }
     let url;
     try {
@@ -125,17 +133,14 @@ for (const page of pages) {
       problems.add(`${here}: unparseable reference "${raw}"`);
       continue;
     }
-    const hash = decodeURIComponent(url.hash.slice(1));
+    const hash = safeDecode(url.hash.slice(1));
     const file = findFile(url.pathname);
     if (!file) {
       problems.add(`${here}: broken link "${raw}" -> ${url.pathname} not found`);
       continue;
     }
-    if (hash && hash !== 'top') {
-      const target = url.pathname === here || url.pathname === here.replace(/\/$/, '') ? page : file;
-      if (target.endsWith('.html') && !idsOf(target).has(hash)) {
-        problems.add(`${here}: broken anchor "${raw}" -> no #${hash} in ${pageUrl(target)}`);
-      }
+    if (hash && hash !== 'top' && file.endsWith('.html') && !idsOf(file).has(hash)) {
+      problems.add(`${here}: broken anchor "${raw}" -> no #${hash} in ${pageUrl(file)}`);
     }
   }
 }
@@ -165,7 +170,7 @@ const decode = (s) => s.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/
 
 // Sections come from the privacy page's own source, so removing one from the
 // source on purpose passes, but a build that drops a section fails.
-const privacySrc = readFileSync(join(pagesDir, 'privacy.astro'), 'utf8');
+const privacySrc = readFileSync(join(pagesDir, 'privacy.astro'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 const sections = [...privacySrc.matchAll(/<h2[^>]*>([^<{]+)<\/h2>/g)].map((m) => decode(m[1]));
 const privacy = pageHtml('/privacy');
 if (sections.length === 0) {
@@ -178,7 +183,7 @@ if (sections.length === 0) {
 
 const contact = pageHtml('/contact');
 if (contact) {
-  const re = new RegExp(`href="mailto:[^"@]+@${host.replace(/\./g, '\\.')}"`, 'i');
+  const re = new RegExp(`href="mailto:[^"@]+@${host.replace(/\./g, '\\.')}["?]`, 'i');
   if (!re.test(contact)) problems.add(`contact: no mailto link on @${host}`);
 }
 
