@@ -4,7 +4,7 @@
 # Live check after a deploy: each page below must answer 200. Retries cover
 # the short delay before a fresh deployment is served everywhere.
 #
-# Env: CHECK_ATTEMPTS (default 12), CHECK_DELAY seconds (default 5).
+# Env: CHECK_ATTEMPTS (default 24), CHECK_DELAY seconds (default 5).
 # Exit: 0 all pass, 1 a page failed after retries, 2 bad usage.
 set -euo pipefail
 
@@ -14,7 +14,7 @@ if [ "$#" -ne 1 ] || [ -z "$1" ]; then
 fi
 
 base="${1%/}"
-attempts="${CHECK_ATTEMPTS:-12}"
+attempts="${CHECK_ATTEMPTS:-24}"
 delay="${CHECK_DELAY:-5}"
 paths=(/ /about/ /contact/ /privacy/)
 
