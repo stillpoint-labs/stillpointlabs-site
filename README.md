@@ -12,9 +12,24 @@ npm run preview  Preview the production build locally
 npm run check    TypeScript + Astro type checking
 ```
 
+## Deploy
+
+Every push to `main` publishes the site: `.github/workflows/ci.yml` builds and checks, then uploads `dist/client` to the Cloudflare Pages project `stillpointlabs-site` with wrangler, and `scripts/post-deploy-check.sh` fails the run unless the deployed pages answer 200. Pull requests build and check only; they never deploy. Jobs run on GitHub-hosted runners.
+
+Manual redeploy or rollback: run the workflow on any ref, which rebuilds and publishes that commit.
+
+```
+gh workflow run ci.yml --ref <ref>
+```
+
+Repository secrets the deploy job needs:
+
+- `CLOUDFLARE_API_TOKEN`: token with Cloudflare Pages edit permission
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account id
+
 ## Deploy target
 
-- Production: `https://stillpointlabs.dev` (custom domain, pending DNS wiring)
+- Production: `https://stillpointlabs.dev`
 - Pages preview: `https://stillpointlabs-site.pages.dev`
 
 ## Stack
